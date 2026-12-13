@@ -1,4 +1,9 @@
 package com.playmate.dto;
 
-public class EventDto {
-}
+public record EventDto(
+        long id,
+        String title,
+        String category,
+        String location,
+        int capacity
+) {}
