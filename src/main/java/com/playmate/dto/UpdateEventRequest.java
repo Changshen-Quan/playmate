@@ -1,6 +1,6 @@
 package com.playmate.dto;
 
-public record EventRequest(
+public record UpdateEventRequest(
         String title,
         String category,
         String location,

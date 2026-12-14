@@ -1,7 +1,9 @@
 package com.playmate.controller;
 
 import com.playmate.dto.EventDto;
-import com.playmate.dto.EventRequest;
+import com.playmate.dto.CreateEventRequest;
+import com.playmate.dto.PatchEventRequest;
+import com.playmate.dto.UpdateEventRequest;
 import com.playmate.model.Event;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,7 +38,7 @@ public class EventController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<EventDto> getEventById(@PathVariable long id) {
+    public ResponseEntity<EventDto> getEventById(@PathVariable(name = "id") long id) {
         for (Event event: list) {
             if (event.getId() == id) {
                 return ResponseEntity.ok(new EventDto(event.getId(), event.getTitle(),
@@ -48,7 +50,7 @@ public class EventController {
     }
 
     @PostMapping
-    public ResponseEntity<EventDto> createEvent(@RequestBody EventRequest eventRequest) {
+    public ResponseEntity<EventDto> createEvent(@RequestBody CreateEventRequest eventRequest) {
         Event event = new Event(nextId++, eventRequest.title(), eventRequest.category(),
                 eventRequest.location(), eventRequest.capacity());
         list.add(event);
@@ -59,5 +61,64 @@ public class EventController {
         return ResponseEntity.status(HttpStatus.CREATED).body(eventDto);
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<EventDto> updateEvent(
+            @PathVariable(name = "id") long id,
+            @RequestBody UpdateEventRequest updateEventRequest) {
+        for (Event event: list) {
+            if (event.getId() == id) {
+                event.setTitle(updateEventRequest.title());
+                event.setCategory(updateEventRequest.category());
+                event.setLocation(updateEventRequest.location());
+                event.setCapacity(updateEventRequest.capacity());
 
+                EventDto eventDto = new EventDto(event.getId(), event.getTitle(),
+                        event.getCategory(), event.getLocation(), event.getCapacity());
+
+                return ResponseEntity.ok(eventDto);
+            }
+        }
+
+        return ResponseEntity.notFound().build();
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteEvent(@PathVariable(name = "id") long id) {
+        boolean removed = list.removeIf(event -> event.getId() == id);
+
+        if (removed) {
+            return ResponseEntity.noContent().build();
+        } else {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<Void> patchEvent(
+            @PathVariable(name = "id") long id,
+            @RequestBody PatchEventRequest patchEventRequest) {
+        for (Event event: list) {
+            if (event.getId() == id) {
+                if (patchEventRequest.title() != null) {
+                    event.setTitle(patchEventRequest.title());
+                }
+
+                if (patchEventRequest.category() != null) {
+                    event.setCategory(patchEventRequest.category());
+                }
+
+                if (patchEventRequest.location() != null) {
+                    event.setLocation(patchEventRequest.location());
+                }
+
+                if (patchEventRequest.capacity() != null) {
+                    event.setCapacity(patchEventRequest.capacity());
+                }
+
+                return ResponseEntity.noContent().build();
+            }
+        }
+
+        return ResponseEntity.notFound().build();
+    }
 }
