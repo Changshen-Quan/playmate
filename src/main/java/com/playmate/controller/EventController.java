@@ -5,6 +5,7 @@ import com.playmate.dto.CreateEventRequest;
 import com.playmate.dto.PatchEventRequest;
 import com.playmate.dto.UpdateEventRequest;
 import com.playmate.model.Event;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -50,7 +51,7 @@ public class EventController {
     }
 
     @PostMapping
-    public ResponseEntity<EventDto> createEvent(@RequestBody CreateEventRequest eventRequest) {
+    public ResponseEntity<EventDto> createEvent(@Valid @RequestBody CreateEventRequest eventRequest) {
         Event event = new Event(nextId++, eventRequest.title(), eventRequest.category(),
                 eventRequest.location(), eventRequest.capacity());
         list.add(event);
@@ -64,7 +65,7 @@ public class EventController {
     @PutMapping("/{id}")
     public ResponseEntity<EventDto> updateEvent(
             @PathVariable(name = "id") long id,
-            @RequestBody UpdateEventRequest updateEventRequest) {
+            @Valid @RequestBody UpdateEventRequest updateEventRequest) {
         for (Event event: list) {
             if (event.getId() == id) {
                 event.setTitle(updateEventRequest.title());
