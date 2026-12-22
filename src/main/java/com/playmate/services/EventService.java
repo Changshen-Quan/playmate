@@ -6,105 +6,87 @@ import com.playmate.dto.PatchEventRequest;
 import com.playmate.dto.UpdateEventRequest;
 import com.playmate.mappers.EventMapper;
 import com.playmate.model.Event;
+import com.playmate.repositories.EventRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class EventService {
 
     private final EventMapper eventMapper;
-    private final List<Event> list = new ArrayList<>();
-    private long nextId = 3;
-
-    public EventService(EventMapper eventMapper) {
-        this.eventMapper = eventMapper;
-
-        list.add(new Event(1L, "Basketball", "SPORTS", "SBU Gym", 10));
-        list.add(new Event(2L, "CS study group", "STUDY", "Melville Library", 8));
-    }
+    private final EventRepository eventRepository;
 
     public List<EventDto> getEvents(String title) {
-        ArrayList<Event> result = new ArrayList<>();
+        List<Event> events;
 
-        for (Event event : list) {
-            if (title == null || event.getTitle().equals(title)) {
-                result.add(event);
-            }
+        if (title == null) {
+            events = eventRepository.findAll();
+        } else {
+            events = eventRepository.findByTitle(title);
         }
 
-        return result.stream()
+        return events.stream()
                 .map(eventMapper::toDto)
                 .toList();
     }
 
     public EventDto getEventById(long id) {
-        for (Event event : list) {
-            if (event.getId() == id) {
-                return eventMapper.toDto(event);
-            }
+        Event event = eventRepository.findById(id).orElse(null);
+
+        if (event == null) {
+            return null;
         }
-
-        return null;
-    }
-
-    public EventDto createEvent(CreateEventRequest createEventRequest) {
-        Event event = new Event(
-                nextId++,
-                createEventRequest.title(),
-                createEventRequest.category(),
-                createEventRequest.location(),
-                createEventRequest.capacity()
-        );
-
-        list.add(event);
 
         return eventMapper.toDto(event);
     }
 
-    public EventDto updateEvent(long id, UpdateEventRequest updateEventRequest) {
-        for (Event event : list) {
-            if (event.getId() == id) {
-                event.setTitle(updateEventRequest.title());
-                event.setCategory(updateEventRequest.category());
-                event.setLocation(updateEventRequest.location());
-                event.setCapacity(updateEventRequest.capacity());
+    public EventDto createEvent(CreateEventRequest createEventRequest) {
+        Event event = eventMapper.toEntity(createEventRequest);
 
-                return eventMapper.toDto(event);
-            }
+        event = eventRepository.save(event);
+
+        return eventMapper.toDto(event);
+    }
+
+    @Transactional
+    public EventDto updateEvent(long id, UpdateEventRequest updateEventRequest) {
+        Event event = eventRepository.findById(id).orElse(null);
+
+        if (event == null) {
+            return null;
         }
 
-        return null;
+        eventMapper.updateEntity(event, updateEventRequest);
+
+        return eventMapper.toDto(event);
     }
 
     public boolean deleteEvent(long id) {
-        return list.removeIf(event -> event.getId() == id);
-    }
+        Event event = eventRepository.findById(id).orElse(null);
 
-    public boolean patchEvent(long id, PatchEventRequest patchEventRequest) {
-        for (Event event : list) {
-            if (event.getId() == id) {
-                if (patchEventRequest.title() != null) {
-                    event.setTitle(patchEventRequest.title());
-                }
-
-                if (patchEventRequest.category() != null) {
-                    event.setCategory(patchEventRequest.category());
-                }
-
-                if (patchEventRequest.location() != null) {
-                    event.setLocation(patchEventRequest.location());
-                }
-
-                if (patchEventRequest.capacity() != null) {
-                    event.setCapacity(patchEventRequest.capacity());
-                }
-
-                return true;
-            }
+        if (event == null) {
+            return false;
         }
 
-        return false;
+        eventRepository.delete(event);
+
+        return true;
+    }
+
+    @Transactional
+    public boolean patchEvent(long id, PatchEventRequest patchEventRequest) {
+        Event event = eventRepository.findById(id).orElse(null);
+
+        if (event == null) {
+            return false;
+        }
+
+        eventMapper.patchEntity(event, patchEventRequest);
+
+        return true;
     }
 }

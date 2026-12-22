@@ -54,8 +54,6 @@ public class EventController {
         } else {
             return ResponseEntity.notFound().build();
         }
-
-
     }
 
     @DeleteMapping("/{id}")
