@@ -1,4 +1,4 @@
-package com.playmate.controller;
+package com.playmate.controllers;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
