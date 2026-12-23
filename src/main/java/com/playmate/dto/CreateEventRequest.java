@@ -6,18 +6,18 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 public record CreateEventRequest(
-        @NotBlank
-        @Size(max=100)
+        @NotBlank(message = "Event title is required.")
+        @Size(max = 100, message = "Title must not exceed 100 characters.")
         String title,
 
-        @NotBlank
+        @NotBlank(message = "Event category is required.")
         String category,
 
-        @NotBlank
-        @Size(max=100)
+        @NotBlank(message = "Event location is required.")
+        @Size(max = 100, message = "Location must not exceed 100 characters.")
         String location,
 
-        @Positive
-        @NotNull
-        int capacity
+        @NotNull(message = "Capacity is required.")
+        @Positive(message = "Capacity must be greater than 0.")
+        Integer capacity
 ){}
