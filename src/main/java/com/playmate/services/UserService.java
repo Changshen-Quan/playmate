@@ -9,6 +9,7 @@ import com.playmate.repositories.UserRepository;
 import org.hibernate.exception.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -54,7 +55,17 @@ public class UserService {
 
                 cause = cause.getCause();
             }
+
+            throw exception;
         }
+
+        return userMapper.toDto(user);
+    }
+
+    public UserDto getUserByEmail(String email) {
+        var user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new UsernameNotFoundException("User not found"));
 
         return userMapper.toDto(user);
     }
