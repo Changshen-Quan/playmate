@@ -26,4 +26,8 @@ public class Event {
 
     @Column(name = "capacity")
     private int capacity;
+
+    @JoinColumn(name = "creator_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    private User creator;
 }

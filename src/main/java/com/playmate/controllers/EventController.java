@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -37,17 +38,22 @@ public class EventController {
 
     @PostMapping
     public ResponseEntity<EventDto> createEvent(
-            @Valid @RequestBody CreateEventRequest createEventRequest) {
+            @Valid @RequestBody CreateEventRequest createEventRequest,
+            Authentication authentication) {
+        String email = authentication.getName();
+
         return ResponseEntity.status(HttpStatus.CREATED).
-                body(eventService.createEvent(createEventRequest));
+                body(eventService.createEvent(createEventRequest, email));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<EventDto> updateEvent(
             @PathVariable(name = "id") long id,
-            @Valid @RequestBody UpdateEventRequest updateEventRequest) {
+            @Valid @RequestBody UpdateEventRequest updateEventRequest,
+            Authentication authentication) {
 
-        EventDto eventDto = eventService.updateEvent(id, updateEventRequest);
+        EventDto eventDto = eventService.updateEvent(id, updateEventRequest,
+                authentication.getName());
 
         if (eventDto != null) {
             return ResponseEntity.ok(eventDto);
@@ -57,8 +63,9 @@ public class EventController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteEvent(@PathVariable(name = "id") long id) {
-        boolean removed = eventService.deleteEvent(id);
+    public ResponseEntity<Void> deleteEvent(@PathVariable(name = "id") long id,
+                                            Authentication authentication) {
+        boolean removed = eventService.deleteEvent(id, authentication.getName());
 
         if (removed) {
             return ResponseEntity.noContent().build();
@@ -70,8 +77,10 @@ public class EventController {
     @PatchMapping("/{id}")
     public ResponseEntity<Void> patchEvent(
             @PathVariable(name = "id") long id,
-            @Valid @RequestBody PatchEventRequest patchEventRequest) {
-        boolean patched = eventService.patchEvent(id, patchEventRequest);
+            @Valid @RequestBody PatchEventRequest patchEventRequest,
+            Authentication authentication) {
+        boolean patched = eventService.patchEvent(id, patchEventRequest,
+                authentication.getName());
 
         if (patched) {
             return ResponseEntity.noContent().build();

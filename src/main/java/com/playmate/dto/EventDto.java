@@ -5,5 +5,7 @@ public record EventDto(
         String title,
         String category,
         String location,
-        int capacity
+        int capacity,
+        long creatorId,
+        String creatorName
 ) {}

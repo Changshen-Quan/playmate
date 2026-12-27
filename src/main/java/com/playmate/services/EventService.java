@@ -7,7 +7,9 @@ import com.playmate.dto.UpdateEventRequest;
 import com.playmate.mappers.EventMapper;
 import com.playmate.model.Event;
 import com.playmate.repositories.EventRepository;
+import com.playmate.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +21,9 @@ public class EventService {
 
     private final EventMapper eventMapper;
     private final EventRepository eventRepository;
+    private final UserRepository userRepository;
 
+    @Transactional(readOnly = true)
     public List<EventDto> getEvents(String title) {
         List<Event> events;
 
@@ -34,6 +38,7 @@ public class EventService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public EventDto getEventById(long id) {
         Event event = eventRepository.findById(id).orElse(null);
 
@@ -44,8 +49,15 @@ public class EventService {
         return eventMapper.toDto(event);
     }
 
-    public EventDto createEvent(CreateEventRequest createEventRequest) {
+    @Transactional
+    public EventDto createEvent(CreateEventRequest createEventRequest,
+                                String email) {
+
+        var user = userRepository.findByEmail(email).orElseThrow();
+
         Event event = eventMapper.toEntity(createEventRequest);
+
+        event.setCreator(user);
 
         event = eventRepository.save(event);
 
@@ -53,40 +65,60 @@ public class EventService {
     }
 
     @Transactional
-    public EventDto updateEvent(long id, UpdateEventRequest updateEventRequest) {
+    public EventDto updateEvent(long id,
+                                UpdateEventRequest updateEventRequest,
+                                String authenticatedEmail) {
         Event event = eventRepository.findById(id).orElse(null);
 
         if (event == null) {
             return null;
         }
 
+        validateOwnership(event, authenticatedEmail);
+
         eventMapper.updateEntity(event, updateEventRequest);
 
         return eventMapper.toDto(event);
     }
 
-    public boolean deleteEvent(long id) {
+    @Transactional
+    public boolean patchEvent(long id,
+                              PatchEventRequest patchEventRequest,
+                              String authenticatedEmail) {
         Event event = eventRepository.findById(id).orElse(null);
 
         if (event == null) {
             return false;
         }
+
+        validateOwnership(event, authenticatedEmail);
+
+        eventMapper.patchEntity(event, patchEventRequest);
+
+        return true;
+    }
+
+    @Transactional
+    public boolean deleteEvent(long id, String authenticatedEmail) {
+        Event event = eventRepository.findById(id).orElse(null);
+
+        if (event == null) {
+            return false;
+        }
+
+        validateOwnership(event, authenticatedEmail);
 
         eventRepository.delete(event);
 
         return true;
     }
 
-    @Transactional
-    public boolean patchEvent(long id, PatchEventRequest patchEventRequest) {
-        Event event = eventRepository.findById(id).orElse(null);
+    private void validateOwnership(Event event, String authenticatedEmail) {
+        String email = event.getCreator().getEmail();
 
-        if (event == null) {
-            return false;
+        if (!email.equals(authenticatedEmail)) {
+            throw new AccessDeniedException(
+                    "Only the event creator can modify or delete this event."
+            );
         }
-
-        eventMapper.patchEntity(event, patchEventRequest);
-
-        return true;
-    }
-}
+    }}

@@ -16,7 +16,9 @@ public class EventMapper {
                 event.getTitle(),
                 event.getCategory(),
                 event.getLocation(),
-                event.getCapacity()
+                event.getCapacity(),
+                event.getCreator().getId(),
+                event.getCreator().getName()
         );
     }
 
