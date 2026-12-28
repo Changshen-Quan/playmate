@@ -1,6 +1,7 @@
 package com.playmate.config;
 
 import com.playmate.services.CustomUserDetailsService;
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,13 +24,13 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
 
         http
-                .authorizeHttpRequests(c ->
-                        c.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login")
-                                .permitAll()
-                                .requestMatchers(HttpMethod.GET, "/api/events").permitAll()
-                                .requestMatchers(HttpMethod.GET, "/api/events/{id}").permitAll()
-                                .requestMatchers(HttpMethod.GET, "/api/csrf").permitAll()
-                                .anyRequest().authenticated())
+                .authorizeHttpRequests(c -> c
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/events").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/events/{id}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/csrf").permitAll()
+                        .anyRequest().authenticated())
                 .formLogin(c -> c
                         .usernameParameter("email")
                         .loginProcessingUrl("/api/auth/login")

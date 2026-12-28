@@ -1,6 +1,7 @@
 package com.playmate.controllers;
 
 import com.playmate.exceptions.DuplicateEmailException;
+import com.playmate.exceptions.InvalidSortException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -31,6 +32,14 @@ public class GlobalExceptionHandler {
     ) {
         return ResponseEntity.status(HttpStatus.CONFLICT).
                 body(Map.of("email", exception.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidSortException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidSortException(
+            InvalidSortException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).
+                body(Map.of("sort", exception.getMessage()));
     }
 
 }

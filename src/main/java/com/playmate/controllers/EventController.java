@@ -1,17 +1,19 @@
 package com.playmate.controllers;
 
-import com.playmate.dto.EventDto;
-import com.playmate.dto.CreateEventRequest;
-import com.playmate.dto.PatchEventRequest;
-import com.playmate.dto.UpdateEventRequest;
+import com.playmate.dto.*;
 import com.playmate.services.EventService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/events")
@@ -21,8 +23,20 @@ public class EventController {
     private final EventService eventService;
 
     @GetMapping
-    public List<EventDto> getEvents(@RequestParam(required = false) String title) {
-        return eventService.getEvents(title);
+    public PageResponse<EventDto> getEvents(
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) @Positive Integer minCapacity,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            Sort sort
+    ) {
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        return PageResponse.toPageResponse(eventService.getEvents(
+                title, category, location, minCapacity, pageable)
+        );
     }
 
     @GetMapping("/{id}")
