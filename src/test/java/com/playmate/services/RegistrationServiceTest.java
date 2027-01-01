@@ -3,6 +3,7 @@ package com.playmate.services;
 import com.playmate.dto.RegistrationDto;
 import com.playmate.exceptions.DuplicateRegistrationException;
 import com.playmate.exceptions.EventNotFoundException;
+import com.playmate.exceptions.RegistrationNotFoundException;
 import com.playmate.exceptions.UserNotFoundException;
 import com.playmate.model.*;
 import com.playmate.repositories.EventRegistrationRepository;
@@ -17,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -251,6 +253,246 @@ public class RegistrationServiceTest {
         assertThrows(UserNotFoundException.class, () -> {
             registrationService.registerEvent(invalidEmail, eventId);
         });
+    }
+
+    @Test
+    void cancelConfirmedRegistrationTest() {
+        RegistrationDto registration =
+                registrationService.registerEvent(
+                        tom.getEmail(), event.getId());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Instant originalRegisteredAt = eventRegistrationRepository
+                .findByUserIdAndEventId(tom.getId(), event.getId())
+                .orElseThrow()
+                .getRegisteredAt();
+
+        registrationService.cancelRegistration(
+                tom.getEmail(), event.getId());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        EventRegistration result = eventRegistrationRepository
+                .findByUserIdAndEventId(tom.getId(), event.getId())
+                .orElseThrow();
+
+        assertEquals(RegistrationStatus.CANCELLED,
+                result.getRegistrationStatus());
+
+        assertEquals(registration.id(), result.getId());
+
+        assertEquals(originalRegisteredAt, result.getRegisteredAt());
+
+        assertEquals(0L, eventRegistrationRepository
+                .countByEventIdAndRegistrationStatus(
+                        event.getId(), RegistrationStatus.CONFIRMED));
+    }
+
+    @Test
+    void cancelWaitlistedRegistrationTest() {
+        registrationService.registerEvent(tom.getEmail(), event.getId());
+        registrationService.registerEvent(john.getEmail(), event.getId());
+
+        RegistrationDto registration =
+                registrationService.registerEvent(
+                        alex.getEmail(), event.getId());
+
+        registrationService.registerEvent(jack.getEmail(), event.getId());
+
+        registrationService.cancelRegistration(
+                alex.getEmail(), event.getId());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        EventRegistration result = eventRegistrationRepository
+                .findByUserIdAndEventId(alex.getId(), event.getId())
+                .orElseThrow();
+
+        assertEquals(RegistrationStatus.CANCELLED,
+                result.getRegistrationStatus());
+
+        assertEquals(registration.id(), result.getId());
+
+        assertEquals(2L, eventRegistrationRepository
+                .countByEventIdAndRegistrationStatus(
+                        event.getId(), RegistrationStatus.CONFIRMED));
+
+        assertEquals(1L, eventRegistrationRepository
+                .countByEventIdAndRegistrationStatus(
+                        event.getId(), RegistrationStatus.WAITLISTED));
+
+        EventRegistration jackRegistration = eventRegistrationRepository
+                .findByUserIdAndEventId(jack.getId(), event.getId())
+                .orElseThrow();
+
+        assertEquals(RegistrationStatus.WAITLISTED,
+                jackRegistration.getRegistrationStatus());
+    }
+
+    @Test
+    void cancelNonExistingRegistrationTest() {
+        registrationService.registerEvent(
+                john.getEmail(), event.getId());
+
+        assertThrows(RegistrationNotFoundException.class,
+                () -> registrationService.cancelRegistration(
+                        tom.getEmail(), event.getId()));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        EventRegistration johnRegistration = eventRegistrationRepository
+                .findByUserIdAndEventId(john.getId(), event.getId())
+                .orElseThrow();
+
+        assertEquals(RegistrationStatus.CONFIRMED,
+                johnRegistration.getRegistrationStatus());
+
+        assertEquals(1L, eventRegistrationRepository
+                .countByEventIdAndRegistrationStatus(
+                        event.getId(), RegistrationStatus.CONFIRMED));
+    }
+
+    @Test
+    void duplicateCancellationTest() {
+        RegistrationDto registration =
+                registrationService.registerEvent(
+                        tom.getEmail(), event.getId());
+
+        registrationService.cancelRegistration(
+                tom.getEmail(), event.getId());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThrows(RegistrationNotFoundException.class,
+                () -> registrationService.cancelRegistration(
+                        tom.getEmail(), event.getId()));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        EventRegistration result = eventRegistrationRepository
+                .findByUserIdAndEventId(tom.getId(), event.getId())
+                .orElseThrow();
+
+        assertEquals(RegistrationStatus.CANCELLED,
+                result.getRegistrationStatus());
+
+        assertEquals(registration.id(), result.getId());
+
+        assertEquals(0L, eventRegistrationRepository
+                .countByEventIdAndRegistrationStatus(
+                        event.getId(), RegistrationStatus.CONFIRMED));
+    }
+
+    @Test
+    void cancelAndReRegisterTest() {
+        RegistrationDto originalRegistration =
+                registrationService.registerEvent(
+                        tom.getEmail(), event.getId());
+
+        Instant originalTime = Instant.parse("2026-12-29T10:00:00Z");
+
+        EventRegistration existingRegistration = eventRegistrationRepository
+                .findByUserIdAndEventId(tom.getId(), event.getId())
+                .orElseThrow();
+
+        existingRegistration.setRegisteredAt(originalTime);
+
+        registrationService.cancelRegistration(
+                tom.getEmail(), event.getId());
+
+        RegistrationDto newRegistration =
+                registrationService.registerEvent(
+                        tom.getEmail(), event.getId());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        EventRegistration result = eventRegistrationRepository
+                .findByUserIdAndEventId(tom.getId(), event.getId())
+                .orElseThrow();
+
+        assertEquals(RegistrationStatus.CONFIRMED,
+                newRegistration.status());
+
+        assertEquals(originalRegistration.id(), newRegistration.id());
+
+        assertEquals(RegistrationStatus.CONFIRMED,
+                result.getRegistrationStatus());
+
+        assertEquals(originalRegistration.id(), result.getId());
+
+        assertTrue(result.getRegisteredAt().isAfter(originalTime));
+
+        assertEquals(1L, eventRegistrationRepository
+                .countByEventIdAndRegistrationStatus(
+                        event.getId(), RegistrationStatus.CONFIRMED));
+    }
+
+    @Test
+    void cancelWaitlistedPreservesQueueOrderTest() {
+        User bob = createUser("Bob", "bob@example.com");
+
+        registrationService.registerEvent(tom.getEmail(), event.getId());
+        registrationService.registerEvent(john.getEmail(), event.getId());
+
+        RegistrationDto alexRegistration =
+                registrationService.registerEvent(alex.getEmail(), event.getId());
+
+        registrationService.registerEvent(jack.getEmail(), event.getId());
+
+        RegistrationDto bobRegistration =
+                registrationService.registerEvent(bob.getEmail(), event.getId());
+
+        eventRegistrationRepository
+                .findByUserIdAndEventId(alex.getId(), event.getId())
+                .orElseThrow()
+                .setRegisteredAt(Instant.parse("2026-12-29T10:00:00Z"));
+
+        eventRegistrationRepository
+                .findByUserIdAndEventId(jack.getId(), event.getId())
+                .orElseThrow()
+                .setRegisteredAt(Instant.parse("2026-12-29T10:05:00Z"));
+
+        eventRegistrationRepository
+                .findByUserIdAndEventId(bob.getId(), event.getId())
+                .orElseThrow()
+                .setRegisteredAt(Instant.parse("2026-12-29T10:10:00Z"));
+
+        registrationService.cancelRegistration(
+                jack.getEmail(), event.getId());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        List<EventRegistration> waitlist = eventRegistrationRepository
+                .findByEventIdAndRegistrationStatusOrderByRegisteredAtAscUserIdAsc(
+                        event.getId(), RegistrationStatus.WAITLISTED);
+
+        assertEquals(2, waitlist.size());
+
+        assertEquals(alex.getId(), waitlist.get(0).getUser().getId());
+        assertEquals(bob.getId(), waitlist.get(1).getUser().getId());
+
+        assertEquals(alexRegistration.id(), waitlist.get(0).getId());
+        assertEquals(bobRegistration.id(), waitlist.get(1).getId());
+
+        EventRegistration jackRegistration = eventRegistrationRepository
+                .findByUserIdAndEventId(jack.getId(), event.getId())
+                .orElseThrow();
+
+        assertEquals(RegistrationStatus.CANCELLED,
+                jackRegistration.getRegistrationStatus());
+
+        assertEquals(2L, eventRegistrationRepository
+                .countByEventIdAndRegistrationStatus(
+                        event.getId(), RegistrationStatus.CONFIRMED));
     }
 
     private User createUser(String name, String email) {

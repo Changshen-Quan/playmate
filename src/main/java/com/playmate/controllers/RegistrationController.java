@@ -6,10 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -25,6 +22,16 @@ public class RegistrationController {
         RegistrationDto registrationDto = registrationService.registerEvent(email, eventId);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(registrationDto);
+    }
+
+    @DeleteMapping("/{eventId}/registrations")
+    public ResponseEntity<Void> cancelRegistration(@PathVariable long eventId,
+                                                   Authentication authentication) {
+        String email = authentication.getName();
+
+        registrationService.cancelRegistration(email, eventId);
+
+        return ResponseEntity.noContent().build();
     }
 
 }

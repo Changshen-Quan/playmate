@@ -3,6 +3,7 @@ package com.playmate.services;
 import com.playmate.dto.RegistrationDto;
 import com.playmate.exceptions.DuplicateRegistrationException;
 import com.playmate.exceptions.EventNotFoundException;
+import com.playmate.exceptions.RegistrationNotFoundException;
 import com.playmate.exceptions.UserNotFoundException;
 import com.playmate.mappers.RegistrationMapper;
 import com.playmate.model.Event;
@@ -28,10 +29,10 @@ public class RegistrationService {
 
     public RegistrationDto registerEvent(String email, long eventId) {
         User user = userRepository.findByEmail(email).orElseThrow(
-                () -> new UserNotFoundException("User not found"));
+                () -> new UserNotFoundException("User not found."));
 
         Event event = eventRepository.findById(eventId).orElseThrow(
-                () -> new EventNotFoundException("Event not found"));
+                () -> new EventNotFoundException("Event not found."));
 
         EventRegistration existingRegistration = eventRegistrationRepository
                 .findByUserIdAndEventId(user.getId(), eventId)
@@ -74,5 +75,21 @@ public class RegistrationService {
         }
 
         return registrationMapper.toDto(eventRegistration);
+    }
+
+    public void cancelRegistration(String email, long eventId) {
+        User user = userRepository.findByEmail(email).orElseThrow(
+                () -> new UserNotFoundException("User not found."));
+
+        EventRegistration eventRegistration = eventRegistrationRepository
+                .findByUserIdAndEventId(user.getId(), eventId)
+                .orElseThrow(
+                        () -> new RegistrationNotFoundException("Active registration not found."));
+
+        if (eventRegistration.getRegistrationStatus() == RegistrationStatus.CANCELLED) {
+            throw new RegistrationNotFoundException("Active registration not found.");
+        }
+
+        eventRegistration.setRegistrationStatus(RegistrationStatus.CANCELLED);
     }
 }

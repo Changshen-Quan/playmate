@@ -64,4 +64,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).
                 body(Map.of("error", exception.getMessage()));
     }
+
+    @ExceptionHandler(RegistrationNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleRegistrationNotFoundException(
+            RegistrationNotFoundException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).
+                body(Map.of("error", exception.getMessage()));
+    }
 }
