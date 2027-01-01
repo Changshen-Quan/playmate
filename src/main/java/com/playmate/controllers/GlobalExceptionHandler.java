@@ -1,7 +1,6 @@
 package com.playmate.controllers;
 
-import com.playmate.exceptions.DuplicateEmailException;
-import com.playmate.exceptions.InvalidSortException;
+import com.playmate.exceptions.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -27,7 +26,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(DuplicateEmailException.class)
-    public ResponseEntity<Map<String, String>> handleDuplicateEmailExceptionErrors(
+    public ResponseEntity<Map<String, String>> handleDuplicateEmailException(
             DuplicateEmailException exception
     ) {
         return ResponseEntity.status(HttpStatus.CONFLICT).
@@ -42,4 +41,27 @@ public class GlobalExceptionHandler {
                 body(Map.of("sort", exception.getMessage()));
     }
 
+    @ExceptionHandler(EventNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleEventNotFoundExcerption(
+            EventNotFoundException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).
+                body(Map.of("error", exception.getMessage()));
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleUserNotFoundExcerption(
+            UserNotFoundException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).
+                body(Map.of("error", exception.getMessage()));
+    }
+
+    @ExceptionHandler(DuplicateRegistrationException.class)
+    public ResponseEntity<Map<String, String>> handleDuplicatedRegistrationException(
+            DuplicateRegistrationException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).
+                body(Map.of("error", exception.getMessage()));
+    }
 }

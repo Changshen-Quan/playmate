@@ -1,3 +1,4 @@
+
 package com.playmate.repositories;
 
 import com.playmate.model.*;
@@ -11,6 +12,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
@@ -37,18 +39,17 @@ class EventRegistrationRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        //Arrange
         user = createUser("Tom", "tom@example.com");
         event = createEvent("Basketball", user);
     }
 
     @Test
     void saveRegistrationTest() {
-        //Act
         EventRegistration registration = EventRegistration.builder()
                 .user(user)
                 .event(event)
                 .registrationStatus(RegistrationStatus.CONFIRMED)
+                .registeredAt(Instant.now().truncatedTo(ChronoUnit.SECONDS))
                 .build();
 
         registration = eventRegistrationRepository.save(registration);
@@ -60,7 +61,6 @@ class EventRegistrationRepositoryTest {
                 .findById(registration.getId())
                 .orElseThrow();
 
-        //Assert
         assertNotNull(result.getId());
         assertTrue(result.getId() > 0);
         assertEquals(user.getId(), result.getUser().getId());
@@ -79,6 +79,7 @@ class EventRegistrationRepositoryTest {
                 .user(user)
                 .event(event)
                 .registrationStatus(RegistrationStatus.CONFIRMED)
+                .registeredAt(Instant.now().truncatedTo(ChronoUnit.SECONDS))
                 .build();
 
         eventRegistrationRepository.save(registration);
@@ -100,6 +101,7 @@ class EventRegistrationRepositoryTest {
                 .user(user)
                 .event(event)
                 .registrationStatus(RegistrationStatus.CONFIRMED)
+                .registeredAt(Instant.now().truncatedTo(ChronoUnit.SECONDS))
                 .build();
 
         registration = eventRegistrationRepository.save(registration);
@@ -154,7 +156,6 @@ class EventRegistrationRepositoryTest {
                 eventRegistrationRepository.countByEventIdAndRegistrationStatus(
                         event.getId(), RegistrationStatus.CANCELLED));
 
-        // Act & Assert: Soccer
         assertEquals(1L,
                 eventRegistrationRepository.countByEventIdAndRegistrationStatus(
                         soccer.getId(), RegistrationStatus.CONFIRMED));
@@ -166,7 +167,6 @@ class EventRegistrationRepositoryTest {
 
     @Test
     void waitlistOrderTest() {
-        // Arrange: 创建用户和活动
         User john = createUser("John", "john@example.com");
         User alex = createUser("Alex", "alex@example.com");
         User jack = createUser("Jack", "jack@example.com");
@@ -204,7 +204,6 @@ class EventRegistrationRepositoryTest {
         jackRegistration.setRegisteredAt(Instant.parse("2026-12-29T09:00:00Z"));
         leoRegistration.setRegisteredAt(Instant.parse("2026-12-29T09:30:00Z"));
         mikeRegistration.setRegisteredAt(Instant.parse("2026-12-29T10:00:00Z"));
-
 
         entityManager.flush();
         entityManager.clear();
@@ -391,9 +390,9 @@ class EventRegistrationRepositoryTest {
                 .user(user)
                 .event(event)
                 .registrationStatus(status)
+                .registeredAt(Instant.now().truncatedTo(ChronoUnit.SECONDS))
                 .build();
 
         return eventRegistrationRepository.save(registration);
     }
-
 }

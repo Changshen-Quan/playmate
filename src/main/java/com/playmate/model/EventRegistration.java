@@ -2,9 +2,6 @@ package com.playmate.model;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.generator.EventType;
-import org.hibernate.annotations.Generated;
-
 import java.time.Instant;
 
 @Getter
@@ -31,7 +28,6 @@ public class EventRegistration {
     @Enumerated(EnumType.STRING)
     private RegistrationStatus registrationStatus;
 
-    @Column(name = "registered_at", insertable = false)
-    @Generated(event = EventType.INSERT)
+    @Column(name = "registered_at", nullable = false)
     private Instant registeredAt;
 }
