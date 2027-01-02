@@ -90,6 +90,21 @@ public class RegistrationService {
             throw new RegistrationNotFoundException("Active registration not found.");
         }
 
+        if (eventRegistration.getRegistrationStatus() == RegistrationStatus.WAITLISTED) {
+            eventRegistration.setRegistrationStatus(RegistrationStatus.CANCELLED);
+            return;
+        }
+
         eventRegistration.setRegistrationStatus(RegistrationStatus.CANCELLED);
+
+        EventRegistration first = eventRegistrationRepository
+                .findFirstByEventIdAndRegistrationStatusOrderByRegisteredAtAscUserIdAsc(
+                        eventId, RegistrationStatus.WAITLISTED).orElse(null);
+
+        if (first == null) {
+            return;
+        }
+
+        first.setRegistrationStatus(RegistrationStatus.CONFIRMED);
     }
 }

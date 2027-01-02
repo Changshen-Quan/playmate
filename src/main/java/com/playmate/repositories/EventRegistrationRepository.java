@@ -18,4 +18,8 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
     List<EventRegistration> findByEventIdAndRegistrationStatusOrderByRegisteredAtAscUserIdAsc(
             Long eventId, RegistrationStatus registrationStatus
     );
+
+    Optional<EventRegistration>
+    findFirstByEventIdAndRegistrationStatusOrderByRegisteredAtAscUserIdAsc(
+            long eventId, RegistrationStatus status);
 }
